@@ -1,0 +1,34 @@
+[
+  {
+    "courseId": 1,
+    "title": "Bài 1: Giới thiệu Java & Cài đặt môi trường",
+    "content": "Nội dung tổng quan về Java SDK, JVM...",
+    "videoUrl": "https://video.example.com/java-intro.mp4",
+    "preview": true,
+    "orderIndex": 1
+  },
+  {
+    "courseId": 1,
+    "title": "Bài 2: Lập trình hướng đối tượng (OOP) Chuyên sâu",
+    "content": "Chi tiết 4 tính chất OOP, Polymorphism, Abstraction...",
+    "videoUrl": "https://video.example.com/java-oop-full.mp4",
+    "preview": false,
+    "orderIndex": 2
+  },
+  {
+    "courseId": 2,
+    "title": "Bài 1: Giới thiệu Spring Boot & REST Architecture",
+    "content": "Tổng quan về Spring Boot và kiến trúc Microservices",
+    "videoUrl": "https://video.example.com/spring-intro.mp4",
+    "preview": true,
+    "orderIndex": 1
+  },
+  {
+    "courseId": 2,
+    "title": "Bài 2: Bảo mật REST API với JWT & RBAC/ABAC",
+    "content": "Triển khai JWT Filter, SecurityFilterChain, kiểm soát BOLA",
+    "videoUrl": "https://video.example.com/spring-security-full.mp4",
+    "preview": false,
+    "orderIndex": 2
+  }
+]

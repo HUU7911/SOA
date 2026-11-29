@@ -1,0 +1,391 @@
+{
+  "info": {
+    "name": "Bài Thực Hành Số 8 - Containerized Microservices Test Suite",
+    "description": "Bộ kiểm thử toàn diện cho Bài thực hành số 8 (Triển khai & Vận hành dịch vụ):\n- Spring Boot Actuator Health Checks\n- Eureka Service Registry trong Docker Network\n- Xác thực JWT & Kiểm tra quyền truy cập bài học\n- Cân bằng tải giữa các Container Instances\n- Kiểm chứng tính bền vững CSDL qua Docker Volumes\n- Chịu lỗi (Failover) & Khắc phục sự cố (Troubleshooting)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Kiểm Tra Sức Khỏe (Spring Boot Actuator Health Checks)",
+      "item": [
+        {
+          "name": "1.1 Health Check - Eureka Server (:8761)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Eureka Server is UP\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(\"UP\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8761/actuator/health"
+          }
+        },
+        {
+          "name": "1.2 Health Check - Course Service Instance 1 (:8081)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Course Service 1 is UP with DB connection\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(\"UP\");",
+                  "    pm.expect(data.components.db.status).to.eql(\"UP\");",
+                  "    pm.expect(data.components.db.details.database).to.include(\"MySQL\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8081/actuator/health"
+          }
+        },
+        {
+          "name": "1.3 Health Check - Course Service Instance 2 (:8083)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Course Service 2 is UP with DB connection\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(\"UP\");",
+                  "    pm.expect(data.components.db.status).to.eql(\"UP\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8083/actuator/health"
+          }
+        },
+        {
+          "name": "1.4 Health Check - Enrollment Service (:8082)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Enrollment Service is UP with MySQL connection\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(\"UP\");",
+                  "    pm.expect(data.components.db.status).to.eql(\"UP\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/actuator/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Khám Phá Dịch Vụ Trên Mạng Docker (Service Discovery)",
+      "item": [
+        {
+          "name": "2.1 Danh Sách Ứng Dụng Đăng Ký (Eureka Apps JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Both COURSE-SERVICE and ENROLLMENT-SERVICE registered\", function () {",
+                  "    var apps = data.applications.application;",
+                  "    var appNames = apps.map(function(a) { return a.name; });",
+                  "    pm.expect(appNames).to.include(\"COURSE-SERVICE\");",
+                  "    pm.expect(appNames).to.include(\"ENROLLMENT-SERVICE\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8761/eureka/apps"
+          }
+        },
+        {
+          "name": "2.2 Kiểm Tra Instance Info - Course Service 1 (:8081)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8081/api/v1/courses/instance-info"
+          }
+        },
+        {
+          "name": "2.3 Kiểm Tra Instance Info - Course Service 2 (:8083)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8083/api/v1/courses/instance-info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Nghiệp Vụ, Bảo Mật JWT & Truyền Tiếp Token",
+      "item": [
+        {
+          "name": "3.1 Đăng Nhập Student1 (Lấy từ MySQL course_db)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Login successful\", function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "pm.environment.set(\"student1_token\", data.token);",
+                  "pm.test(\"Token received\", function () { pm.expect(data.token).to.not.be.empty; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student1\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "http://localhost:8081/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "3.2 Xem Bài Học Preview (Miễn phí - Không cần Token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8081/api/v1/lessons/preview/1"
+          }
+        },
+        {
+          "name": "3.3 Xem Toàn Bộ Bài Học - Đã Ghi Danh (Khóa 1) -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Authorized to view lessons\", function () { pm.response.to.have.status(200); });",
+                  "var lessons = pm.response.json();",
+                  "pm.test(\"Lessons retrieved\", function () { pm.expect(lessons.length).to.be.above(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1_token}}"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/lessons/course/1"
+          }
+        },
+        {
+          "name": "3.4 Xem Toàn Bộ Bài Học - Chưa Ghi Danh (Khóa 3) -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Forbidden as student not enrolled\", function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1_token}}"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/lessons/course/3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Cân Bằng Tải Giữa Các Container Instances (Round Robin)",
+      "item": [
+        {
+          "name": "4.1 Gọi Liên Dịch Vụ Qua Service ID COURSE-SERVICE (Lặp 20 lần)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "console.log(\"[Docker LB Test] Response served by port: \" + data.servedByPort);",
+                  "var count = pm.environment.get(\"lb_port_\" + data.servedByPort) || 0;",
+                  "pm.environment.set(\"lb_port_\" + data.servedByPort, Number(count) + 1);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Kiểm Chứng Tính Bền Vững CSDL (Docker Volumes)",
+      "item": [
+        {
+          "name": "5.1 Tạo Đơn Ghi Danh Mới (Lưu vào MySQL enrollment_db)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Enrollment created (201)\", function () { pm.response.to.have.status(201); });",
+                  "var data = pm.response.json();",
+                  "pm.environment.set(\"new_enrollment_id\", data.id);",
+                  "console.log(\"Created new enrollment ID: \" + data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": 4,\n  \"studentUsername\": \"student2\",\n  \"studentName\": \"Trần Thu Thảo\",\n  \"studentEmail\": \"thao.tt@example.com\"\n}"
+            },
+            "url": "http://localhost:8082/api/v1/enrollments"
+          }
+        },
+        {
+          "name": "5.2 Đọc Lại Bản Ghi Vừa Tạo Sau Khi Khởi Động Lại Container",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Record exists after DB container restart (Data Persistence Verified)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.studentUsername).to.eql(\"student2\");",
+                  "    pm.expect(data.courseId).to.eql(4);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/{{new_enrollment_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Xử Lý Lỗi Khi Container Gặp Sự Cố (Failover & 503)",
+      "item": [
+        {
+          "name": "6.1 Gọi Khi Dừng 1 Container Course Service (Tự Động Failover)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Failover successful - Request still 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        },
+        {
+          "name": "6.2 Gọi Khi Toàn Bộ Container Course Service Bị Dừng -> 503 Service Unavailable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Graceful failure - HTTP 503 received\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    }
+  ]
+}

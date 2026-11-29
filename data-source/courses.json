@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Lập trình Java căn bản",
+    "description": "Nhập môn Java, OOP, Collections và xử lý ngoại lệ",
+    "price": 1200000,
+    "instructor": "ThS. Nguyễn Văn A",
+    "instructorUsername": "instructor1"
+  },
+  {
+    "name": "Spring Boot & Microservices",
+    "description": "Xây dựng RESTful API, JPA, kết nối dịch vụ, Docker",
+    "price": 2500000,
+    "instructor": "TS. Trần Thị B",
+    "instructorUsername": "instructor2"
+  },
+  {
+    "name": "Cơ sở dữ liệu nâng cao",
+    "description": "Thiết kế CSDL quan hệ, Indexing, Tối ưu hóa truy vấn SQL",
+    "price": 1500000,
+    "instructor": "ThS. Lê Hoàng C",
+    "instructorUsername": "instructor1"
+  },
+  {
+    "name": "Frontend với ReactJS",
+    "description": "React Hooks, Redux Toolkit, kết nối REST API",
+    "price": 1800000,
+    "instructor": "KST. Phạm Minh D",
+    "instructorUsername": "instructor2"
+  },
+  {
+    "name": "DevOps & CI/CD căn bản",
+    "description": "Git, Docker, GitHub Actions, Deploy ứng dụng lên Cloud",
+    "price": 2200000,
+    "instructor": "TS. Vũ Quốc E",
+    "instructorUsername": "instructor1"
+  }
+]

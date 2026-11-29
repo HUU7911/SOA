@@ -1,0 +1,42 @@
+[
+  {
+    "courseId": 1,
+    "studentUsername": "student1",
+    "studentName": "Nguyễn Văn An",
+    "studentEmail": "student1@example.com",
+    "enrollmentDate": "2026-09-01",
+    "status": "CONFIRMED"
+  },
+  {
+    "courseId": 2,
+    "studentUsername": "student1",
+    "studentName": "Nguyễn Văn An",
+    "studentEmail": "student1@example.com",
+    "enrollmentDate": "2026-09-05",
+    "status": "CONFIRMED"
+  },
+  {
+    "courseId": 1,
+    "studentUsername": "student2",
+    "studentName": "Trần Thị Bình",
+    "studentEmail": "student2@example.com",
+    "enrollmentDate": "2026-09-10",
+    "status": "CONFIRMED"
+  },
+  {
+    "courseId": 3,
+    "studentUsername": "student2",
+    "studentName": "Trần Thị Bình",
+    "studentEmail": "student2@example.com",
+    "enrollmentDate": "2026-10-01",
+    "status": "CONFIRMED"
+  },
+  {
+    "courseId": 5,
+    "studentUsername": "student1",
+    "studentName": "Nguyễn Văn An",
+    "studentEmail": "student1@example.com",
+    "enrollmentDate": "2026-10-15",
+    "status": "CANCELLED"
+  }
+]

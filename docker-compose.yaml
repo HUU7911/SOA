@@ -1,0 +1,148 @@
+name: soa-course-platform
+
+services:
+  course-db:
+    image: mysql:8.4
+    container_name: course-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: course_db
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password_change_me}
+      MYSQL_USER: ${COURSE_DB_USERNAME:-course_user}
+      MYSQL_PASSWORD: ${COURSE_DB_PASSWORD:-course_password_change_me}
+    volumes:
+      - course-db-data:/var/lib/mysql
+    ports:
+      - "${COURSE_DB_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - soa-network
+
+  enrollment-db:
+    image: mysql:8.4
+    container_name: enrollment-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: enrollment_db
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password_change_me}
+      MYSQL_USER: ${ENROLLMENT_DB_USERNAME:-enrollment_user}
+      MYSQL_PASSWORD: ${ENROLLMENT_DB_PASSWORD:-enrollment_password_change_me}
+    volumes:
+      - enrollment-db-data:/var/lib/mysql
+    ports:
+      - "${ENROLLMENT_DB_PORT:-3308}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - soa-network
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: eureka-server
+    container_name: eureka-server
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8761
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    networks:
+      - soa-network
+
+  course-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: course-service
+    container_name: course-service
+    restart: unless-stopped
+    environment:
+      PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:mysql://course-db:3306/course_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${COURSE_DB_USERNAME:-course_user}
+      SPRING_DATASOURCE_PASSWORD: ${COURSE_DB_PASSWORD:-course_password_change_me}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      ENROLLMENT_SERVICE_URL: http://ENROLLMENT-SERVICE
+      JWT_SECRET: ${JWT_SECRET:-replace_this_with_a_long_random_secret_key_for_course_service}
+      APP_DATA_SOURCE_DIR: /app/data-source
+    volumes:
+      - ./data-source:/app/data-source:ro
+    ports:
+      - "8081:8081"
+    depends_on:
+      course-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health | grep -q 'UP'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - soa-network
+
+  enrollment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: enrollment-service
+    container_name: enrollment-service
+    restart: unless-stopped
+    environment:
+      PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:mysql://enrollment-db:3306/enrollment_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${ENROLLMENT_DB_USERNAME:-enrollment_user}
+      SPRING_DATASOURCE_PASSWORD: ${ENROLLMENT_DB_PASSWORD:-enrollment_password_change_me}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      COURSE_SERVICE_URL: http://COURSE-SERVICE
+      APP_DATA_SOURCE_DIR: /app/data-source
+    volumes:
+      - ./data-source:/app/data-source:ro
+    ports:
+      - "8082:8082"
+    depends_on:
+      enrollment-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health | grep -q 'UP'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - soa-network
+
+volumes:
+  course-db-data:
+  enrollment-db-data:
+
+networks:
+  soa-network:
+    driver: bridge

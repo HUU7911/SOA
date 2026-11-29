@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "Bài Thực Hành Số 7 - Service Discovery & Load Balancing (Course System)",
+    "description": "Bộ Test Collection toàn diện cho Bài thực hành số 7:\n- Eureka Server (:8761)\n- Course Service (:8081, :8083)\n- Enrollment Service (:8082, :8084)\n- Kiểm thử TC01 -> TC06",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. TC01 - Eureka Service Registry",
+      "item": [
+        {
+          "name": "1.1 Eureka Dashboard UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8761"
+          }
+        },
+        {
+          "name": "1.2 Eureka Apps List (JSON Registry)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Eureka is UP\", function () { pm.response.to.have.status(200); });",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Has registered applications\", function () {",
+                  "    pm.expect(jsonData.applications).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8761/eureka/apps"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. TC02 - Gọi liên dịch vụ qua Service ID (1 Instance)",
+      "item": [
+        {
+          "name": "2.1 Kiểm tra Instance Course Service (:8081)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8081/api/v1/courses/instance-info"
+          }
+        },
+        {
+          "name": "2.2 Kiểm tra Instance Enrollment Service (:8082)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/instance-info"
+          }
+        },
+        {
+          "name": "2.3 Consumer (Enrollment) gọi Provider (Course) qua Service ID COURSE-SERVICE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Service ID resolved correctly\", function () {",
+                  "    pm.expect(data.serviceId).to.eql(\"COURSE-SERVICE\");",
+                  "    pm.expect(data.course).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. TC03 - Cân Bằng Tải Client-Side (Chạy 2 Instances :8081 & :8083)",
+      "item": [
+        {
+          "name": "3.1 Kiểm tra Instance 2 Course Service (:8083)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8083/api/v1/courses/instance-info"
+          }
+        },
+        {
+          "name": "3.2 Gọi lặp 20 lần để kiểm tra Round Robin (Chạy bằng Collection Runner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "console.log(\"[Round-Robin Test] Request served by port: \" + data.servedByPort);",
+                  "var currentCount = pm.environment.get(\"port_\" + data.servedByPort) || 0;",
+                  "pm.environment.set(\"port_\" + data.servedByPort, Number(currentCount) + 1);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. TC04 - Xử lý lỗi: Dừng 1 Instance (Failover)",
+      "item": [
+        {
+          "name": "4.1 Sau khi tắt instance :8083 -> Toàn bộ request chuyển sang :8081",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Failover successful - Request still succeeds\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Served by remaining healthy instance :8081\", function () {",
+                  "    pm.expect(data.servedByPort).to.eql(\"8081\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. TC05 - Xử lý lỗi: Toàn bộ Provider dừng (503 Service Unavailable)",
+      "item": [
+        {
+          "name": "5.1 Dừng cả :8081 và :8083 -> Nhận lỗi 503 từ Consumer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 503 Service Unavailable\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. TC06 - Tự phục hồi: Khởi động lại Provider",
+      "item": [
+        {
+          "name": "6.1 Khởi động lại Course Service -> Heartbeat gửi về Eureka -> Hoạt động trở lại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Provider recovered - Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8082/api/v1/enrollments/test-lb-course/1"
+          }
+        }
+      ]
+    }
+  ]
+}
+

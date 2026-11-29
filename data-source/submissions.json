@@ -1,0 +1,25 @@
+[
+  {
+    "submissionCode": "SUB1001",
+    "studentUsername": "student1",
+    "courseId": 1,
+    "assignmentTitle": "Lab 1: Lập trình Java căn bản",
+    "content": "public class Main { public static void main(String[] args) {} }",
+    "grade": 8.5,
+    "gradedBy": "instructor1"
+  },
+  {
+    "submissionCode": "SUB1002",
+    "studentUsername": "student2",
+    "courseId": 1,
+    "assignmentTitle": "Lab 1: Lập trình Java căn bản",
+    "content": "Em nộp bài tập số 1 ạ."
+  },
+  {
+    "submissionCode": "SUB2001",
+    "studentUsername": "student1",
+    "courseId": 2,
+    "assignmentTitle": "Lab 2: Spring Boot REST API",
+    "content": "Source code dự án Course Service."
+  }
+]

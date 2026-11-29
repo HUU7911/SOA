@@ -1,0 +1,50 @@
+[
+  {
+    "username": "student1",
+    "password": "password123",
+    "role": "STUDENT",
+    "fullName": "Nguyễn Văn Nam",
+    "email": "student1@example.com",
+    "enabled": true
+  },
+  {
+    "username": "student2",
+    "password": "password123",
+    "role": "STUDENT",
+    "fullName": "Trần Thu Thảo",
+    "email": "student2@example.com",
+    "enabled": true
+  },
+  {
+    "username": "instructor1",
+    "password": "password123",
+    "role": "INSTRUCTOR",
+    "fullName": "ThS. Nguyễn Văn A",
+    "email": "instructor1@example.com",
+    "enabled": true
+  },
+  {
+    "username": "instructor2",
+    "password": "password123",
+    "role": "INSTRUCTOR",
+    "fullName": "TS. Trần Thị B",
+    "email": "instructor2@example.com",
+    "enabled": true
+  },
+  {
+    "username": "academic_admin",
+    "password": "password123",
+    "role": "ACADEMIC_ADMIN",
+    "fullName": "Ban Quản lý Đào tạo",
+    "email": "academic@example.com",
+    "enabled": true
+  },
+  {
+    "username": "admin",
+    "password": "password123",
+    "role": "ADMIN",
+    "fullName": "Quản trị viên Hệ thống",
+    "email": "admin@example.com",
+    "enabled": true
+  }
+]
